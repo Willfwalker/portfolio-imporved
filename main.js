@@ -34,9 +34,11 @@
   let pending = 0;          // un-applied scroll/drag travel
   let lastInput = -1e9;
   let current = -1;
+  let jumping = false;      // true while a nav/keyboard jump is in flight (it passes straight through the reel)
 
   function go(i) {
     target = clamp(i, 0, N - 1);
+    jumping = true;
     pending = 0;
     lastInput = -1e9;
     if (REDUCED) { camZ = target * GAP; vel = 0; }
@@ -45,6 +47,7 @@
   function nudge(amount, now) {
     if (now - lastInput > 140 && Math.abs(pending) < 1) home = Math.round(camZ / GAP);
     pending += amount;
+    jumping = false;
     lastInput = now;
   }
 
@@ -336,6 +339,58 @@
     }
   }
 
+  // ---------- intro reel: product footage scrubbed by scroll, between the intro and Education ----------
+  const REEL_FREE = [0.06, 0.94];           // stretch (in sections) where scrolling is free instead of snapping
+  const REEL_FRAMES = 72;
+  const REEL_CAPTIONS = [[0, 'SolaStack · Enrollment'], [24, 'SolaStack · Gradebook'], [48, 'Glide Study']];
+  const reel = [];
+  const vignette = document.querySelector('.vignette');
+  let reelAlpha = 0;
+  addEventListener('load', () => {
+    for (let i = 0; i < REEL_FRAMES; i++) { const im = new Image(); im.decoding = 'async'; im.src = `reel/${String(i).padStart(3, '0')}.jpg`; reel.push(im); }
+  });
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function drawReel() {
+    const p = camZ / GAP;
+    reelAlpha = 0;
+    if (!reel.length || p < -0.1 || p > 0.95) return;
+    // faint behind the name at rest, full strength while scrubbing, gone before Education arrives
+    const a = p < 0.3 ? 0.1 + 0.9 * smooth(0.03, 0.2, p) : 1 - smooth(0.76, 0.9, p);
+    if (a < 0.005) return;
+    const prog = clamp((p - 0.1) / 0.68, 0, 1);
+    let f = Math.round(prog * (REEL_FRAMES - 1));
+    while (f > 0 && !(reel[f].complete && reel[f].naturalWidth)) f--;      // nearest frame that has loaded
+    const im = reel[f];
+    if (!(im.complete && im.naturalWidth)) return;
+    reelAlpha = a;
+    // a screen that approaches, holds while you scrub, then sweeps past
+    const k = 0.42 + 0.58 * smooth(0, 0.22, p) + 0.55 * smooth(0.76, 0.92, p);
+    const w = Math.min(W * 0.82, H * 0.7 * 16 / 9, 1120) * k, h = w * 9 / 16;
+    const x = cx - w / 2, y = cy - h / 2 - 10 * k, r = 10 * k;
+    ctx.save();
+    ctx.globalAlpha = a;
+    roundRect(x, y, w, h, r); ctx.save(); ctx.clip();
+    ctx.drawImage(im, x, y, w, h);
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(244, 241, 234, 0.55)'; ctx.lineWidth = 1; roundRect(x, y, w, h, r); ctx.stroke();
+    if (a > 0.3) {
+      const cap = REEL_CAPTIONS.filter(c => f >= c[0]).pop()[1];
+      ctx.globalAlpha = a * smooth(0.3, 0.8, a);
+      ctx.font = `500 ${Math.max(10, 12 * k)}px ${MONO}`;
+      ctx.textBaseline = 'top'; ctx.textAlign = 'left'; ctx.fillStyle = '#f4f1ea';
+      ctx.fillText(cap.toUpperCase(), x, y + h + 14 * k);
+      ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(244, 241, 234, 0.6)';
+      ctx.fillText('SCROLL TO SCRUB', x + w, y + h + 14 * k);
+      ctx.fillStyle = 'rgba(244, 241, 234, 0.2)'; ctx.fillRect(x, y + h + 6 * k, w, 2);
+      ctx.fillStyle = '#ff5347'; ctx.fillRect(x, y + h + 6 * k, w * prog, 2);
+    }
+    ctx.restore();
+  }
+
   const pulses = [];
   const SPIN_RATE = 0.00018;   // radians of star-field rotation per unit flown
   let starSpin = 0;
@@ -359,7 +414,7 @@
   function pick(x, y) {
     let best = null, bestD = 1;
     for (const b of bodies) {
-      if (b.ghost || b.alpha < 0.3) continue;
+      if (b.ghost || b.alpha < 0.3 || (reelAlpha > 0.4 && b.station === 1)) continue;
       const d = Math.hypot(x - b.sx, y - b.sy) / (b.sr + 12);
       if (d < bestD) { best = b; bestD = d; }
     }
@@ -437,10 +492,15 @@
       const bias = GAP * 0.16;
       const d = camZ - home * GAP;
       target = clamp(d > 0 ? Math.ceil((camZ - bias) / GAP) : Math.floor((camZ + bias) / GAP), 0, N - 1);
+    } else if (!jumping && camZ > REEL_FREE[0] * GAP && camZ < REEL_FREE[1] * GAP) {
+      // inside the reel the camera coasts to a stop wherever you leave it, so scroll scrubs the footage
+      vel *= Math.exp(-5 * dt);
+      camZ += vel * dt;
     } else {
       const tz = target * GAP;
       vel += ((tz - camZ) * 12 - vel * 7) * dt;
       camZ += vel * dt;
+      if (Math.abs(tz - camZ) < 2 && Math.abs(vel) < 20) jumping = false;
     }
     const lo = -500, hi = (N - 1) * GAP + 500;
     if (camZ < lo) { camZ = lo; vel = 0; pending = 0; }
@@ -716,6 +776,7 @@
       if (dz > 150) {
         s = F / dz;
         o = s <= 1 ? smooth(0.3, 0.9, s) : 1 - smooth(1.15, 2.4, s);
+        if (i === 1) o *= smooth(0.8, 0.94, camZ / GAP);
         if (o <= 0.002) { s = 0.2; o = 0; }
       }
       const ox = (+p.dataset.side || 0) * shift * s;
@@ -751,6 +812,8 @@
       const dz = b.z - camZ;
       if (dz > 160 && dz < GAP * 1.8) drawBody(b); else b.alpha = 0;
     }
+    drawReel();
+    vignette.style.opacity = (1 - reelAlpha * 0.85).toFixed(2);   // don't shade the footage's corners
     drawPulses(dt);
     updatePanels();
 
