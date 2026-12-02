@@ -8,7 +8,7 @@
   const RING_GAP = 650;
   const RING_COUNT = 12;
   // the tunnel changes cross-section as you pass each station
-  const RING_SIDES = [10, 6, 8, 5, 6, 12, 16];
+  const RING_SIDES = [10, 6, 4, 8, 5, 6, 12, 16];
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const canvas = document.getElementById('space');
@@ -224,6 +224,25 @@
     return mesh(v, e, 7);
   })();
 
+  // web work: stacked browser windows
+  SHAPES.windows = (() => {
+    const v = [], e = [];
+    const seg = (x1, y1, x2, y2, z) => { v.push([x1, y1, z], [x2, y2, z]); e.push([v.length - 2, v.length - 1]); };
+    [[-0.34, 0.16, 0.12], [0, 0, 0], [0.34, -0.16, -0.12]].forEach(([z, ox, oy], layer) => {
+      const l = -0.8 + ox, r = 0.8 + ox, tp = -0.55 + oy, bt = 0.55 + oy;
+      seg(l, tp, r, tp, z); seg(r, tp, r, bt, z); seg(r, bt, l, bt, z); seg(l, bt, l, tp, z);
+      seg(l, tp + 0.2, r, tp + 0.2, z);
+      if (layer === 0) {
+        seg(l + 0.12, tp + 0.1, l + 0.3, tp + 0.1, z);
+        seg(l + 0.14, tp + 0.4, l + 0.9, tp + 0.4, z);
+        seg(l + 0.14, tp + 0.56, l + 1.25, tp + 0.56, z);
+        seg(l + 0.26, tp + 0.72, l + 1.0, tp + 0.72, z);
+        seg(l + 0.14, tp + 0.88, l + 0.6, tp + 0.88, z);
+      }
+    });
+    return mesh(v, e);
+  })();
+
   // LLM pipelines + graph data: a layered graph that carries pulses
   SHAPES.graph = (() => {
     const layers = [2, 3, 3, 1], v = [], e = [], idx = [];
@@ -280,14 +299,20 @@
   addBody(0, SHAPES.octa, corner(-0.74, 0.74, 70));
 
   // 1 · education
-  addBody(1, SHAPES.fano, piece(-1, 150), { text: 'Fano matroid · F7\nClick for research poster', onClick: b => openPoster(originOf(b)), align: wobble(0.35, 0.6), accent: Array.from({ length: 36 }, (_, i) => 12 + i) });
+  addBody(1, SHAPES.fano, piece(1, 150), { text: 'Fano matroid · F7\nClick for research poster', onClick: b => openPoster(originOf(b)), align: wobble(0.35, 0.6), accent: Array.from({ length: 36 }, (_, i) => 12 + i) });
 
-  // 2 · EOSWare
-  addBody(2, SHAPES.graph, piece(1, 165), { flow: true, align: wobble(0.25, 0.55, -0.2), text: 'Click for details', onClick: b => openViewer({ title: 'EOSWare', section: 'EOSWare' }, originOf(b)) });
+  // 2 · Mad Genius: stacked browser windows that open the agency's site
+  addBody(2, SHAPES.windows, piece(-1, 165), {
+    align: wobble(0.14, 0.3, 0.45), accent: [5, 7], text: 'Click to open madg.com',
+    onClick: b => openViewer({ title: 'Mad Genius', src: 'https://madg.com', href: 'https://madg.com', linkLabel: 'Open madg.com in a new tab' }, originOf(b)),
+  });
 
-  // 3 · SolaStack: one slab per product area
+  // 3 · EOSWare
+  addBody(3, SHAPES.graph, piece(1, 165), { flow: true, align: wobble(0.25, 0.55, -0.2), text: 'Click for details', onClick: b => openViewer({ title: 'EOSWare', section: 'EOSWare' }, originOf(b)) });
+
+  // 4 · SolaStack: one slab per product area
   const STACK = ['Enrollment', 'Tuition billing', 'Parent portal', 'Gradebooks', 'Attendance'];
-  STACK.forEach((text, i) => addBody(3, SHAPES.slab, piece(-1, 118, (i - (STACK.length - 1) / 2) * 52), {
+  STACK.forEach((text, i) => addBody(4, SHAPES.slab, piece(-1, 118, (i - (STACK.length - 1) / 2) * 52), {
     text, textSide: 'left', noCollide: true,
     // each slab plays its own clip: videos/solastack-enrollment.webm, …-tuition-billing.webm, and so on
     onClick: b => openViewer({
@@ -297,28 +322,28 @@
     }, originOf(b)), accent: i === 1 ? 'all' : null, align: t => ({ rx: 0.42, ry: t * 0.35 }),
   }));
 
-  // 4 · Glide Study: a plane circling the section
+  // 5 · Glide Study: a plane circling the section
   const GLIDE_URL = 'https://glide-demo-one.vercel.app/landing';
-  addBody(4, SHAPES.plane, piece(1, 62), {
+  addBody(5, SHAPES.plane, piece(1, 62), {
     trail: [], text: 'Click to open the site',
     onClick: b => openViewer({ title: 'Glide Study', src: GLIDE_URL, href: GLIDE_URL, linkLabel: 'Open in a new tab' }, originOf(b)),
     orbit: t => { const a = t * 0.9, R = wide() ? 150 : 80; return { x: Math.cos(a) * R, y: Math.sin(a) * R * 0.35, z: Math.sin(a) * R, a }; },
     align: t => ({ rx: 0.3, ry: -(t * 0.9 + Math.PI / 2) }),
   });
 
-  // 5 · skills orbit the heading
+  // 6 · skills orbit the heading
   const SKILLS = [
     ['TypeScript / JS', 'icosa'], ['React', 'octa'], ['Tailwind CSS', 'cube'],
     ['Laravel', 'tetra'], ['PHP', 'octa'], ['WordPress', 'icosa'],
   ];
-  SKILLS.forEach(([text, sh], i) => addBody(5, SHAPES[sh], () => {
+  SKILLS.forEach(([text, sh], i) => addBody(6, SHAPES[sh], () => {
     const a = -Math.PI / 2 + (i + 0.5) * (Math.PI * 2 / SKILLS.length);
     return { x: Math.cos(a) * Math.min(W * 0.36, 440), y: Math.sin(a) * Math.min(H * 0.34, 290), z: 0, r: clamp(W * 0.065, 30, 56) };
   }, { text }));
 
-  // 6 · contact
-  addBody(6, SHAPES.icosa, corner(0.7, 0.6, 90));
-  addBody(6, SHAPES.tetra, corner(-0.72, -0.56, 70));
+  // 7 · contact
+  addBody(7, SHAPES.icosa, corner(0.7, 0.6, 90));
+  addBody(7, SHAPES.tetra, corner(-0.72, -0.56, 70));
 
   function layoutBodies() {
     for (const b of bodies) {
