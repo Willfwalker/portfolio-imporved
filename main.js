@@ -284,12 +284,15 @@
   }
 
   // where a section's set-piece sits: beside the text on wide screens, above it on narrow ones
+  // phone layout: the top `pieceBand()` px of the screen belongs to the section's shape, the rest to its text
+  const pieceBand = () => clamp(H * 0.27, 150, 230);
+  const pieceScale = () => 0.5 * clamp(H / 780, 0.72, 1);
   const piece = (side, r, dy = 0) => () => wide()
     ? { x: side * Math.min(W * 0.27, 380), y: dy, z: 120, r }
-    : { x: 0, y: -H * 0.36 + dy * 0.55, z: 220, r: r * 0.55 };
+    : { x: 0, y: -H * 0.5 + pieceBand() * 0.5 + 18 + dy * pieceScale(), z: 0, r: r * pieceScale() };
   const corner = (fx, fy, r) => () => {
     const narrow = W < 700;
-    return { x: fx * Math.min(W, 1500) * 0.5 * (narrow ? 0.85 : 1), y: fy * H * 0.5 * (narrow ? 1.2 : 1), z: 260, r: r * (narrow ? 0.6 : 1) };
+    return { x: fx * Math.min(W, 1500) * 0.5 * (narrow ? 0.85 : 1), y: fy * H * 0.5 * (narrow ? 1.2 : 1), z: 260, r: r * (narrow ? 0.5 : 1) };
   };
   const wobble = (ax, ay, bias = 0) => t => ({ rx: ax * Math.sin(t * 0.5), ry: bias + ay * Math.sin(t * 0.37) });
 
@@ -384,7 +387,7 @@
     reelAlpha = 0;
     if (!reel.length || p < -0.1 || p > 0.95) return;
     // faint behind the name at rest, full strength while scrubbing, gone before Education arrives
-    const a = p < 0.3 ? 0.1 + 0.9 * smooth(0.03, 0.2, p) : 1 - smooth(0.76, 0.9, p);
+    const a = p < 0.3 ? (wide() ? 0.1 : 0) + (wide() ? 0.9 : 1) * smooth(0.03, 0.2, p) : 1 - smooth(0.76, 0.9, p);
     if (a < 0.005) return;
     const prog = clamp((p - 0.1) / 0.68, 0, 1);
     let f = Math.round(prog * (REEL_FRAMES - 1));
@@ -394,7 +397,7 @@
     reelAlpha = a;
     // a screen that approaches, holds while you scrub, then sweeps past
     const k = 0.42 + 0.58 * smooth(0, 0.22, p) + 0.55 * smooth(0.76, 0.92, p);
-    const w = Math.min(W * 0.82, H * 0.7 * 16 / 9, 1120) * k, h = w * 9 / 16;
+    const w = Math.min(W * (wide() ? 0.82 : 0.95), H * 0.7 * 16 / 9, 1120) * k, h = w * 9 / 16;
     const x = cx - w / 2, y = cy - h / 2 - 10 * k, r = 10 * k;
     ctx.save();
     ctx.globalAlpha = a;
@@ -421,12 +424,18 @@
   let starSpin = 0;
 
   // ---------- resize ----------
+  const panelH = new Array(N).fill(0);
+  function measurePanels() { panels.forEach((p, i) => { panelH[i] = p.offsetHeight; }); }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measurePanels);
+  addEventListener('load', measurePanels);
+
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth; H = window.innerHeight; cx = W / 2; cy = H / 2;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     layoutBodies();
+    measurePanels();
     if (!stars.length) makeStars();
   }
   addEventListener('resize', resize);
@@ -804,9 +813,14 @@
         if (i === 1) o *= smooth(0.8, 0.94, camZ / GAP);
         if (o <= 0.002) { s = 0.2; o = 0; }
       }
-      const ox = (+p.dataset.side || 0) * shift * s;
+      // fit: shrink a panel that is taller than the room it has; on phones, sided panels start below the shape's band
+      const sided = !!p.dataset.side, phone = !wide();
+      const top = phone && sided ? pieceBand() + 46 : 64, room = H - top - 52;
+      const fit = panelH[i] ? Math.min(1, room / panelH[i]) : 1;
+      const dy = phone && sided ? (top + panelH[i] * fit / 2 - cy) * Math.min(s, 1) : 0;
+      const ox = (sided ? +p.dataset.side : 0) * shift * s - (phone ? 9 : 0);
       p.style.opacity = o.toFixed(3);
-      p.style.transform = `translate(calc(-50% + ${ox.toFixed(1)}px), -50%) scale(${s.toFixed(4)})`;
+      p.style.transform = `translate(calc(-50% + ${ox.toFixed(1)}px), calc(-50% + ${dy.toFixed(1)}px)) scale(${(s * fit).toFixed(4)})`;
       p.classList.toggle('active', i === nearest && o > 0.6);
       if (o > 0.4) p.classList.add('in'); else if (o < 0.06) p.classList.remove('in');
     }

@@ -443,3 +443,18 @@ html.js .panel.in > :nth-child(7) { transition-delay: 0.36s; }
 .prose li { padding-left: 1.1rem; border-left: 1px solid rgba(244, 241, 234, 0.3); font-size: 1.05rem; line-height: 1.5; color: rgba(244, 241, 234, 0.86); }
 .prose ul.tags { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .prose .tags li { padding: 0.3rem 0.6rem; border: 1px solid rgba(244, 241, 234, 0.3); font: 0.7rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: rgba(244, 241, 234, 0.8); }
+
+/* ---------- phones ---------- */
+@media (max-width: 899px) {
+  /* leave the right edge to the section markers */
+  html.js .panel, html.js .panel[data-side], html.js .hero { width: calc(100vw - 4.2rem); }
+  h2 { font-size: clamp(2rem, 9vw, 3.2rem); }
+  .meta { font-size: 0.76rem; }
+  .sub { font-size: 0.92rem; }
+  .stats b { font-size: 1.9rem; }
+  .modal { width: 96vw; max-height: 94vh; max-height: 94dvh; }
+  .modal header { padding: 0.8rem 0.9rem 0.7rem; }
+  .slide-nav { padding: 0 0.9rem 0.7rem; flex-wrap: wrap; }
+  .viewer-frame, .slide iframe { height: 68vh; height: 68dvh; }
+}
+html.js, html.js body { height: 100dvh; }
