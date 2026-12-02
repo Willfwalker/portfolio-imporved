@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>William Walker · Software Engineer</title>
+<meta name="description" content="William Walker is a software engineer and startup founder building full-stack products in TypeScript, Rails, and Laravel.">
+<meta name="theme-color" content="#0a1224">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<canvas id="space" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+
+<header class="hud hud-top">
+  <button class="mark" type="button" data-go="0" aria-label="Back to start">WW</button></header>
+
+<nav class="dots" aria-label="Sections"></nav>
+
+<main id="stage">
+  <section class="panel hero" data-title="Start">
+    <p class="eyebrow">Bellingham, WA</p>
+    <h1>William <span class="outline">Walker</span></h1>
+    <p class="lede">Software engineer and startup founder building full-stack products.</p>
+    <p class="cue">Scroll or drag to fly <span aria-hidden="true">↓</span></p>
+  </section>
+
+  <section class="panel" data-title="Education" data-side="1">
+    <p class="eyebrow">Education</p>
+    <h2>Belhaven University</h2>
+    <p class="meta"><span>Computer Science</span><span>Expected Dec 2027</span></p>
+    <ul>
+      <li>Undergraduate research in matroid theory</li>
+      <li>Computer Science Tutor &amp; Resident Assistant, 2024 – Present</li>
+    </ul>
+    <p class="more"><button type="button" class="text-btn" data-open-poster>View the Controids research poster</button></p>
+  </section>
+
+  <section class="panel" data-title="EOSWare" data-side="-1">
+    <p class="eyebrow">Experience</p>
+    <h2>EOSWare</h2>
+    <p class="meta"><span>Backend Engineer</span><span>Jan 2025 – Aug 2025</span></p>
+    <ul>
+      <li>Built LangChain-powered LLM pipelines and RESTful API endpoints in TypeScript that drove the product's core data-processing features</li>
+      <li>Designed graph-based data structures and shipped back-end services with cross-functional teammates on tight startup timelines</li>
+    </ul>
+    <ul class="tags"><li>TypeScript</li><li>LangChain</li><li>REST APIs</li></ul>
+  </section>
+
+  <section class="panel" data-title="SolaStack" data-side="1">
+    <p class="eyebrow">Startup · 01</p>
+    <h2>SolaStack</h2>
+    <p class="meta"><span>Software Engineer &amp; Head of Growth, Founding Team</span><span>Sep 2026 – Present</span></p>
+    <p class="sub">School management for private K–12 schools · <a href="https://solastack.com" target="_blank" rel="noopener">solastack.com</a></p>
+    <div class="stats"><div><b>150+</b><span>schools in the prospect pipeline</span></div><div><b>3</b><span>person founding team</span></div></div>
+    <ul>
+      <li>Build features for a Ruby on Rails platform covering enrollment, Stripe tuition billing, a parent portal, gradebooks, and attendance, in production at a paying school</li>
+      <li>Own work end to end on a three-person founding team, from data models and back-end logic to the user interface</li>
+      <li>Built a 150+ school prospect pipeline segmented by existing software and competitor, and run outbound sales to school leadership</li>
+    </ul>
+    <ul class="tags"><li>Ruby on Rails</li><li>Stripe</li></ul>
+  </section>
+
+  <section class="panel" data-title="Glide Study" data-side="-1">
+    <p class="eyebrow">Startup · 02</p>
+    <h2>Glide Study</h2>
+    <p class="meta"><span>Co-Founder &amp; Developer</span><span>2024 – 2025</span></p>
+    <p class="sub">AI study platform built on the Canvas LMS · <a href="https://glide-demo-one.vercel.app/landing"target="_blank" rel="noopener">glide.study</a></p>
+    <div class="stats"><div><b>~30K</b><span>lines of JavaScript, TypeScript, and Python</span></div><div><b>30–40</b><span>weekly active students</span></div></div>
+    <ul>
+      <li>Built and launched a full-stack study platform (~30,000 lines of JavaScript, TypeScript, and Python) that reached 30–40 weekly active students</li>
+      <li>Designed back-end services and REST APIs that pulled course data from the Canvas LMS API into AI-generated, personalized study tools on Google Cloud</li>
+    </ul>
+    <ul class="tags"><li>JavaScript</li><li>TypeScript</li><li>Python</li><li>Canvas LMS API</li><li>Google Cloud</li></ul>
+  </section>
+
+  <section class="panel skills" data-title="Expertise">
+    <h2>Expertise</h2>
+    <ul class="sr-only">
+      <li>TypeScript / JavaScript</li><li>Tailwind CSS</li><li>React</li><li>Laravel</li><li>PHP</li><li>WordPress</li>
+    </ul>
+  </section>
+
+  <section class="panel contact" data-title="Contact">
+    <p class="eyebrow">Contact</p>
+    <h2>Let's build something.</h2>
+    <p class="links">
+      <a href="mailto:willfwalker@gmail.com">willfwalker@gmail.com</a>
+      <a href="https://www.linkedin.com/in/will-walker-703765340/" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="https://github.com/Willfwalker" target="_blank" rel="noopener">GitHub</a>
+    </p>
+  </section>
+</main>
+
+<footer class="hud hud-bottom" aria-hidden="true">
+  <span id="counter">01 / 07</span>
+  <span id="label">Start</span>
+</footer>
+
+<dialog id="poster" class="modal" aria-labelledby="poster-title">
+  <header>
+    <div>
+      <h2 id="poster-title">Controids: Matroids with Continuous Notions of Independence</h2>
+    </div>
+    <button type="button" class="close" data-close aria-label="Close">✕</button>
+  </header>
+  <nav class="slide-nav" aria-label="Slides">
+    <button type="button" data-slide="0" aria-current="true">01 · Poster</button>
+    <button type="button" data-slide="1">02 · Controid example</button>
+    <span class="arrows">
+      <button type="button" data-step="-1" aria-label="Previous slide">←</button>
+      <button type="button" data-step="1" aria-label="Next slide">→</button>
+    </span>
+  </nav>
+  <section class="slide" data-title="Controids: Matroids with Continuous Notions of Independence">
+    <div class="poster-scroll">
+      <img src="controids-poster.webp" width="1250" height="881" loading="lazy"
+           alt="Research poster by Daniel Call, Emmanuel Emenike, Timotei Sanduleac, Grayson Sykes and William Walker. It proposes a replacement for the third axiom of matroid theory that allows continuous notions of independence, defines the resulting structures (controids), proves a first theorem bounding dependence degree, and states a conjecture.">
+    </div>
+    <footer><a href="controids-poster.webp" target="_blank" rel="noopener">Open full size</a></footer>
+  </section>
+  <section class="slide" data-title="Controid example" hidden>
+    <iframe data-src="controid-example.html" title="Interactive 3D controid example"></iframe>
+    <footer>The cone from set A overlaps the box from set B, so no shape from set A can be added to set B.</footer>
+  </section>
+</dialog>
+
+<dialog id="viewer" class="modal" aria-labelledby="viewer-title">
+  <header>
+    <h2 id="viewer-title"></h2>
+    <button type="button" class="close" data-close aria-label="Close">✕</button>
+  </header>
+  <iframe class="viewer-frame" title="" hidden></iframe>
+  <video class="viewer-video" controls muted loop playsinline hidden></video>
+  <div class="viewer-content prose" hidden></div>
+  <footer hidden><a target="_blank" rel="noopener"></a></footer>
+</dialog>
+
+<script src="main.js"></script>
+</body>
+</html>

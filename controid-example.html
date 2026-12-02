@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controid example</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    display: flex;
+    flex-direction: column;
+    background: #0a1224;
+    color: #f4f1ea;
+    font: 13px/1.4 ui-monospace, "JetBrains Mono", Menlo, monospace;
+    overflow: hidden;
+  }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 12px 16px; color: rgba(244, 241, 234, 0.7); }
+  .legend b { font-weight: 500; color: #f4f1ea; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 5px 0 10px; }
+  #wrap { flex: 1; min-height: 0; cursor: grab; touch-action: none; }
+  .hint { padding: 8px 16px 12px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(244, 241, 234, 0.55); }
+</style>
+</head>
+<body>
+<div class="legend">
+  <span><b>Set A (solid):</b><i style="background:#1D9E75"></i>Cube C<i style="background:#378ADD"></i>Sphere S₁<i style="background:#7F77DD"></i>Cone K</span>
+  <span><b>Set B (translucent):</b><i style="background:#D85A30"></i>Sphere S₂<i style="background:#D4537E"></i>Box B</span>
+</div>
+<div id="wrap" role="img" aria-label="3D Cartesian graph where the cone from set A overlaps the pink box from set B, so no shape from set A can be added to set B."></div>
+<p class="hint">Drag to rotate · scroll or pinch to zoom · axes: x red, y green, z blue</p>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const wrap=document.getElementById('wrap');
+const W=()=>wrap.clientWidth,H=()=>wrap.clientHeight;
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(window.devicePixelRatio);renderer.setSize(W(),H());renderer.setClearColor(0x000000,0);
+wrap.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(45,W()/H(),0.1,200);
+const txt='#D3D1C7';
+scene.add(new THREE.AmbientLight(0xffffff,0.55));
+const dl=new THREE.DirectionalLight(0xffffff,0.8);dl.position.set(8,12,6);scene.add(dl);
+const dl2=new THREE.DirectionalLight(0xffffff,0.3);dl2.position.set(-6,-4,-8);scene.add(dl2);
+const L=6;
+function line(a,b,c){const g=new THREE.BufferGeometry().setFromPoints([a,b]);scene.add(new THREE.Line(g,new THREE.LineBasicMaterial({color:c})));}
+line(new THREE.Vector3(-L,0,0),new THREE.Vector3(L,0,0),0xE24B4A);
+line(new THREE.Vector3(0,-L,0),new THREE.Vector3(0,L,0),0x639922);
+line(new THREE.Vector3(0,0,-L),new THREE.Vector3(0,0,L),0x378ADD);
+const grid=new THREE.GridHelper(12,12,0x5F6A85,0x3A4660);grid.material.transparent=true;grid.material.opacity=0.5;scene.add(grid);
+function label(t,p,col,size){const c=document.createElement('canvas');c.width=128;c.height=64;const x=c.getContext('2d');x.fillStyle=col;x.font='500 40px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,64,32);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.position.copy(p);s.scale.set(size*2,size,1);scene.add(s);}
+label('x',new THREE.Vector3(L+0.5,0,0),'#E24B4A',0.6);
+label('y',new THREE.Vector3(0,L+0.5,0),'#639922',0.6);
+label('z',new THREE.Vector3(0,0,L+0.5),'#378ADD',0.6);
+for(let i=-L;i<=L;i+=2){if(i===0)continue;label(String(i),new THREE.Vector3(i,-0.35,0),txt,0.35);label(String(i),new THREE.Vector3(-0.35,i,0),txt,0.35);label(String(i),new THREE.Vector3(0,-0.35,i),txt,0.35);}
+function add(geo,color,pos,trans){const m=new THREE.MeshPhongMaterial({color,shininess:40,transparent:!!trans,opacity:trans?0.55:1,side:THREE.DoubleSide,depthWrite:!trans});const mesh=new THREE.Mesh(geo,m);mesh.position.set(...pos);scene.add(mesh);const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo,20),new THREE.LineBasicMaterial({color,transparent:true,opacity:0.9}));e.position.copy(mesh.position);if(!(geo instanceof THREE.SphereGeometry))scene.add(e);}
+add(new THREE.BoxGeometry(2,2,2),0x1D9E75,[-3,1,0]);
+add(new THREE.SphereGeometry(1.2,40,28),0x378ADD,[3,1.2,0]);
+add(new THREE.ConeGeometry(1.2,2.5,40),0x7F77DD,[1.2,1.25,-2.6]);
+add(new THREE.SphereGeometry(1,40,28),0xD85A30,[-2,1.8,1],true);
+add(new THREE.BoxGeometry(1.5,1.5,1.5),0xD4537E,[2.5,1.2,-1.5],true);
+let th=0.8,ph=1.05,r=17;
+function place(){camera.position.set(r*Math.sin(ph)*Math.sin(th),r*Math.cos(ph),r*Math.sin(ph)*Math.cos(th));camera.lookAt(0,0.5,0);}
+place();
+let drag=false,px=0,py=0,pinch=0;
+wrap.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;wrap.style.cursor='grabbing';wrap.setPointerCapture(e.pointerId);});
+wrap.addEventListener('pointermove',e=>{if(!drag)return;th-=(e.clientX-px)*0.008;ph=Math.min(3.0,Math.max(0.15,ph-(e.clientY-py)*0.008));px=e.clientX;py=e.clientY;place();});
+wrap.addEventListener('pointerup',()=>{drag=false;wrap.style.cursor='grab';});
+wrap.addEventListener('wheel',e=>{e.preventDefault();r=Math.min(40,Math.max(6,r*(1+e.deltaY*0.001)));place();},{passive:false});
+wrap.addEventListener('touchmove',e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinch){r=Math.min(40,Math.max(6,r*pinch/d));place();}pinch=d;}},{passive:true});
+wrap.addEventListener('touchend',()=>{pinch=0;});
+function fit(){if(!W()||!H())return;camera.aspect=W()/H();camera.updateProjectionMatrix();renderer.setSize(W(),H());}
+window.addEventListener('resize',fit);
+new ResizeObserver(fit).observe(wrap);
+(function loop(){renderer.render(scene,camera);requestAnimationFrame(loop);})();
+</script>
+</body>
+</html>
